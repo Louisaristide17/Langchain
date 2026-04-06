@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LangChain — Dissertation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #111520;
+      --surface2: #161c2c;
+      --accent: #e8c96d;
+      --accent2: #5de3c8;
+      --accent3: #e85d75;
+      --text: #e8e4dc;
+      --muted: #7a8099;
+      --border: #1f2840;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Instrument Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.75;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.5;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6rem 8vw 4rem;
+      overflow: hidden;
+    }
+
+    .header-glow {
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,201,109,0.12) 0%, transparent 70%);
+      top: -200px; right: -150px;
+      animation: pulse 6s ease-in-out infinite;
+    }
+
+    .header-glow2 {
+      position: absolute;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(93,227,200,0.08) 0%, transparent 70%);
+      bottom: -100px; left: -100px;
+      animation: pulse 8s ease-in-out infinite reverse;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.1); opacity: 0.7; }
+    }
+
+    .label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--accent2);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 0.8s 0.2s forwards;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3.5rem, 9vw, 8rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      opacity: 0;
+      animation: fadeUp 0.9s 0.4s forwards;
+    }
+
+    h1 span.gold {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .subtitle {
+      margin-top: 2rem;
+      max-width: 540px;
+      font-size: 1.1rem;
+      color: var(--muted);
+      font-weight: 400;
+      opacity: 0;
+      animation: fadeUp 0.9s 0.6s forwards;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 3rem;
+      left: 8vw;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      opacity: 0;
+      animation: fadeUp 1s 1s forwards;
+    }
+
+    .scroll-hint::after {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 1px;
+      background: var(--muted);
+    }
+
+    /* ── MAIN CONTENT ── */
+    main {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 8vw 8rem;
+    }
+
+    /* ── SECTION DIVIDER ── */
+    .part-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      margin-bottom: 1.8rem;
+      margin-top: 5rem;
+      opacity: 0;
+      animation: fadeUp 0.7s forwards;
+      animation-play-state: paused;
+    }
+
+    .part-label.visible { animation-play-state: running; }
+
+    .part-label::before {
+      content: attr(data-num);
+      color: var(--accent);
+    }
+
+    .part-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 1.8rem;
+      color: var(--text);
+    }
+
+    h3 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--accent2);
+      margin: 2.5rem 0 0.8rem;
+    }
+
+    p {
+      margin-bottom: 1.4rem;
+      font-size: 1.02rem;
+      color: #c8c4bc;
+    }
+
+    strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ── INTRO BLOCK ── */
+    .intro-block {
+      border-left: 3px solid var(--accent);
+      padding: 1.5rem 2rem;
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 3rem;
+    }
+
+    .intro-block p {
+      font-size: 1.1rem;
+      font-style: italic;
+      margin: 0;
+      color: var(--text);
+    }
+
+    /* ── COMPONENT CARDS ── */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1.2rem;
+      margin: 2rem 0 3rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent));
+    }
+
+    .card-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .card-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* ── USE CASE TABLE ── */
+    .use-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 2rem 0 3rem;
+      font-size: 0.92rem;
+    }
+
+    .use-table th {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0.8rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .use-table td {
+      padding: 1rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: #c8c4bc;
+    }
+
+    .use-table tr:hover td {
+      background: var(--surface);
+    }
+
+    .use-table td:first-child {
+      color: var(--accent2);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* ── VERSUS SECTION ── */
+    .versus-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0 3rem;
+    }
+
+    .vs-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.2rem 1.5rem;
+      background: var(--surface);
+      transition: border-color 0.3s;
+    }
+
+    .vs-card:hover { border-color: var(--accent2); }
+
+    .vs-card.highlight {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, var(--surface), #1e2235);
+    }
+
+    .vs-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+    }
+
+    .vs-card p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.62rem;
+      padding: 0.2em 0.6em;
+      border-radius: 4px;
+      background: rgba(232,201,109,0.15);
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    /* ── CODE SNIPPET ── */
+    .code-block {
+      background: #0a0d14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem 1.8rem;
+      margin: 1.5rem 0 2.5rem;
+      overflow-x: auto;
+    }
+
+    .code-block pre {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.8;
+      color: #a8b2d8;
+    }
+
+    .code-block .kw { color: #e85d75; }
+    .code-block .fn { color: #5de3c8; }
+    .code-block .str { color: #e8c96d; }
+    .code-block .cm { color: #4a5568; font-style: italic; }
+    .code-block .var { color: #c3a6ff; }
+
+    /* ── CONCLUSION BLOCK ── */
+    .conclusion {
+      margin-top: 5rem;
+      padding: 3rem;
+      background: var(--surface2);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .conclusion::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+    }
+
+    .conclusion h2 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 3rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── QUOTE ── */
+    blockquote {
+      border-left: 3px solid var(--accent3);
+      margin: 2rem 0;
+      padding: 1rem 1.5rem;
+      font-style: italic;
+      color: var(--text);
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+    }
+
+    /* ── INLINE CODE ── */
+    code {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85em;
+      background: rgba(93,227,200,0.1);
+      color: var(--accent2);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+    }
+
+    /* TOC */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem 2.5rem;
+      margin-bottom: 4rem;
+    }
+
+    .toc-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 1.2rem;
+    }
+
+    .toc ol {
+      padding-left: 1.2rem;
+      counter-reset: none;
+      list-style: none;
+    }
+
+    .toc ol li {
+      padding: 0.35rem 0;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .toc ol li::before {
+      content: counter(toc-cnt, decimal-leading-zero);
+      counter-increment: toc-cnt;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+    }
+
+    .toc { counter-reset: toc-cnt; }
+
+    .toc a {
+      color: var(--text);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .toc a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-glow"></div>
+    <div class="header-glow2"></div>
+    <div class="label">Dissertation · Informatique & IA</div>
+    <h1>Lang<span class="gold">Chain</span></h1>
+    <p class="subtitle">
+      Architecture, composants fondamentaux et pertinence stratégique dans le développement d'applications basées sur les grands modèles de langage.
+    </p>
+    <div class="scroll-hint">Défiler pour lire</div>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- TABLE DES MATIÈRES -->
+    <div class="toc fade-in">
+      <div class="toc-title">Table des matières</div>
+      <ol>
+        <li><a href="#intro">Introduction</a></li>
+        <li><a href="#definition">Définition & Contexte</a></li>
+        <li><a href="#composants">Composants Fondamentaux</a></li>
+        <li><a href="#pourquoi">Pourquoi Utiliser LangChain ?</a></li>
+        <li><a href="#usecases">Cas d'Usage Concrets</a></li>
+        <li><a href="#code">Exemple de Code</a></li>
+        <li><a href="#vs">LangChain vs Alternatives</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+      </ol>
+    </div>
+
+    <!-- INTRO -->
+    <section id="intro" class="fade-in">
+      <div class="intro-block">
+        <p>
+          « L'intelligence artificielle ne vaut rien sans l'architecture qui l'orchestre. LangChain est cette architecture — le liant invisible entre un modèle de langage et une application qui change le monde. »
+        </p>
+      </div>
+      <p>
+        Depuis l'essor fulgurant des grands modèles de langage (LLM) à partir de 2022, la communauté des développeurs a fait face à un défi nouveau : comment <strong>intégrer ces modèles dans des applications réelles</strong>, robustes et maintenables ? Les APIs brutes des fournisseurs offrent une puissance brute, mais sans cadre structurant, chaque projet réinvente la roue.
+      </p>
+      <p>
+        C'est dans ce contexte qu'<strong>Harrison Chase</strong> publie en octobre 2022 le projet LangChain — un framework open-source qui s'est imposé en moins d'un an comme la référence incontournable du développement LLM. Cette dissertation se propose d'en analyser la nature, les rouages et la valeur ajoutée.
+      </p>
+    </section>
+
+    <!-- DÉFINITION -->
+    <section id="definition" class="fade-in">
+      <div class="part-label" data-num="I">Définition & Contexte</div>
+      <h2>Qu'est-ce que LangChain ?</h2>
+      <p>
+        LangChain est un <strong>framework open-source</strong> disponible en Python et JavaScript/TypeScript, conçu pour simplifier la création d'applications alimentées par des modèles de langage. Il fournit une couche d'abstraction unifiée au-dessus de tous les LLM du marché — OpenAI GPT-4, Anthropic Claude, Google Gemini, Meta LLaMA, Mistral — et expose des primitives de haut niveau pour construire des pipelines intelligents.
+      </p>
+      <p>
+        Le nom « LangChain » est lui-même révélateur : il s'agit de <strong>chaîner</strong> (Chain) des étapes de traitement du <strong>langage</strong> (Lang), à la manière dont un développeur assemblerait des briques logiques pour construire un programme complexe.
+      </p>
+      <blockquote>
+        LangChain n'est pas un modèle d'IA — c'est la <em>glue intelligente</em> qui connecte les modèles, les données, la mémoire et les outils en un système cohérent.
+      </blockquote>
+    </section>
+
+    <!-- COMPOSANTS -->
+    <section id="composants" class="fade-in">
+      <div class="part-label" data-num="II">Architecture</div>
+      <h2>Les Composants Fondamentaux</h2>
+      <p>
+        LangChain s'articule autour de six grandes familles de composants, chacune répondant à un besoin précis du développement LLM :
+      </p>
+
+      <div class="cards-grid">
+        <div class="card" style="--card-accent: #e8c96d;">
+          <div class="card-icon">🧠</div>
+          <div class="card-title">Models</div>
+          <p>Interface unifiée pour tout LLM (GPT-4, Claude, Gemini, LLaMA…). Changer de modèle ne coûte qu'une ligne de configuration.</p>
+        </div>
+        <div class="card" style="--card-accent: #5de3c8;">
+          <div class="card-icon">📝</div>
+          <div class="card-title">Prompts</div>
+          <p>Templates dynamiques et paramétrables. Construction, versionning et optimisation des prompts de manière centralisée.</p>
+        </div>
+        <div class="card" style="--card-accent: #e85d75;">
+          <div class="card-icon">⛓️</div>
+          <div class="card-title">Chains</div>
+          <p>Assemblage séquentiel ou conditionnel d'étapes : prompt → LLM → traitement → autre LLM. La logique métier en pipeline.</p>
+        </div>
+        <div class="card" style="--card-accent: #c3a6ff;">
+          <div class="card-icon">🗂️</div>
+          <div class="card-title">Memory</div>
+          <p>Gestion de l'historique conversationnel. Court terme, long terme, résumé automatique — pour des chatbots qui "se souviennent".</p>
+        </div>
+        <div class="card" style="--card-accent: #f59e0b;">
+          <div class="card-icon">🤖</div>
+          <div class="card-title">Agents & Tools</div>
+          <p>Agents capables de raisonner et d'utiliser des outils externes : recherche web, calcul, API REST, base de données, etc.</p>
+        </div>
+        <div class="card" style="--card-accent: #34d399;">
+          <div class="card-icon">📚</div>
+          <div class="card-title">RAG Pipeline</div>
+          <p>Chargement de documents, découpage, embeddings, stockage vectoriel et récupération sémantique pour enrichir les réponses.</p>
+        </div>
+      </div>
+
+      <h3>L'écosystème LangChain</h3>
+      <p>
+        Au-delà du framework de base, LangChain a évolué pour proposer un écosystème complet : <code>LangSmith</code> pour l'observabilité et le débogage des chaînes, <code>LangGraph</code> pour l'orchestration d'agents multi-étapes sous forme de graphes d'état, et <code>LangServe</code> pour le déploiement d'API REST depuis n'importe quelle chaîne.
+      </p>
+    </section>
+
+    <!-- POURQUOI -->
+    <section id="pourquoi" class="fade-in">
+      <div class="part-label" data-num="III">Valeur Ajoutée</div>
+      <h2>Pourquoi Utiliser LangChain ?</h2>
+
+      <h3>1. Abstraction et portabilité</h3>
+      <p>
+        L'un des problèmes majeurs du développement LLM est la <strong>dépendance au fournisseur</strong> (<em>vendor lock-in</em>). Chaque API a ses propres conventions, formats de message et paramètres. LangChain fournit une interface unifiée : le code s'écrit une fois et fonctionne avec n'importe quel modèle supporté.
+      </p>
+
+      <h3>2. Réduction drastique du boilerplate</h3>
+      <p>
+        Sans framework, implémenter un simple chatbot avec mémoire requiert des centaines de lignes de gestion d'état, de formatage et de gestion d'erreurs. LangChain réduit cela à quelques lignes déclaratives, permettant aux équipes de se concentrer sur la <strong>logique métier</strong> plutôt que sur la plomberie technique.
+      </p>
+
+      <h3>3. Puissance du RAG (Retrieval-Augmented Generation)</h3>
+      <p>
+        Le RAG est aujourd'hui l'une des applications les plus demandées en entreprise : permettre à un LLM de répondre sur la base de <strong>documents propriétaires</strong> (contrats, documentation, historiques). LangChain fournit le pipeline complet : chargement, découpage, embedding, stockage vectoriel et récupération — en quelques lignes.
+      </p>
+
+      <h3>4. Agents autonomes et use d'outils</h3>
+      <p>
+        LangChain pionniérise le concept d'<strong>agent LLM</strong> : un modèle qui peut décider lui-même d'utiliser des outils (chercher sur le web, exécuter du code, interroger une base de données) pour résoudre une tâche complexe. C'est une capacité qui ouvre la porte à une véritable automatisation intelligente.
+      </p>
+
+      <table class="use-table">
+        <thead>
+          <tr>
+            <th>Besoin</th>
+            <th>Solution LangChain</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Changer de LLM facilement</td>
+            <td>Abstraction unifiée, modification en 1 ligne</td>
+          </tr>
+          <tr>
+            <td>Chatbot avec mémoire contextuelle</td>
+            <td>ConversationBufferMemory, SummaryMemory</td>
+          </tr>
+          <tr>
+            <td>Q&A sur documents internes</td>
+            <td>Pipeline RAG + Vector Store (Chroma, Pinecone, FAISS)</td>
+          </tr>
+          <tr>
+            <td>Agent autonome avec outils</td>
+            <td>AgentExecutor + outils prédéfinis ou custom</td>
+          </tr>
+          <tr>
+            <td>Monitoring & débogage</td>
+            <td>LangSmith — traçabilité complète des chaînes</td>
+          </tr>
+          <tr>
+            <td>Déploiement en production</td>
+            <td>LangServe — API REST en quelques lignes</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- USE CASES -->
+    <section id="usecases" class="fade-in">
+      <div class="part-label" data-num="IV">Applications Pratiques</div>
+      <h2>Cas d'Usage Concrets</h2>
+      <p>La flexibilité de LangChain lui permet de couvrir un spectre très large d'applications :</p>
+
+      <h3>🤖 Chatbots d'entreprise intelligents</h3>
+      <p>
+        Des assistants conversationnels qui comprennent le contexte d'une conversation entière, se souviennent des informations partagées et peuvent interroger en temps réel des bases de données clients ou des ERP.
+      </p>
+
+      <h3>📄 Analyse et Q&A documentaire</h3>
+      <p>
+        Le cas d'usage numéro un en entreprise. Permettre à des équipes juridiques, RH ou financières de <strong>poser des questions en langage naturel</strong> sur des centaines de contrats ou de rapports, sans avoir à les lire intégralement.
+      </p>
+
+      <h3>🔍 Agents de recherche autonomes</h3>
+      <p>
+        Des agents capables de recevoir un objectif ("analyse la concurrence sur ce marché"), de décomposer la tâche, de rechercher des informations sur le web, et de produire un rapport structuré — sans intervention humaine.
+      </p>
+
+      <h3>⚙️ Automatisation de workflows complexes</h3>
+      <p>
+        Orchestration de workflows métiers où chaque étape est guidée par un LLM : extraction de données depuis un email, classification, enrichissement via une API externe, et génération automatique d'une réponse.
+      </p>
+    </section>
+
+    <!-- CODE -->
+    <section id="code" class="fade-in">
+      <div class="part-label" data-num="V">Illustration Technique</div>
+      <h2>Exemple de Code — RAG Simplifié</h2>
+      <p>Voici un exemple de pipeline RAG en Python avec LangChain, illustrant la concision que le framework permet :</p>
+
+      <div class="code-block">
+        <pre><span class="cm"># Installation : pip install langchain langchain-openai chromadb</span>
+
+<span class="kw">from</span> <span class="var">langchain_openai</span> <span class="kw">import</span> <span class="fn">ChatOpenAI</span>, <span class="fn">OpenAIEmbeddings</span>
+<span class="kw">from</span> <span class="var">langchain_community.vectorstores</span> <span class="kw">import</span> <span class="fn">Chroma</span>
+<span class="kw">from</span> <span class="var">langchain.chains</span> <span class="kw">import</span> <span class="fn">RetrievalQA</span>
+<span class="kw">from</span> <span class="var">langchain_community.document_loaders</span> <span class="kw">import</span> <span class="fn">PyPDFLoader</span>
+<span class="kw">from</span> <span class="var">langchain.text_splitter</span> <span class="kw">import</span> <span class="fn">RecursiveCharacterTextSplitter</span>
+
+<span class="cm"># 1. Charger le document</span>
+<span class="var">loader</span> = <span class="fn">PyPDFLoader</span>(<span class="str">"rapport_annuel.pdf"</span>)
+<span class="var">docs</span> = <span class="var">loader</span>.<span class="fn">load</span>()
+
+<span class="cm"># 2. Découper en chunks sémantiques</span>
+<span class="var">splitter</span> = <span class="fn">RecursiveCharacterTextSplitter</span>(chunk_size=<span class="str">500</span>, overlap=<span class="str">50</span>)
+<span class="var">chunks</span> = <span class="var">splitter</span>.<span class="fn">split_documents</span>(<span class="var">docs</span>)
+
+<span class="cm"># 3. Créer la base vectorielle</span>
+<span class="var">vectorstore</span> = <span class="fn">Chroma</span>.<span class="fn">from_documents</span>(<span class="var">chunks</span>, <span class="fn">OpenAIEmbeddings</span>())
+
+<span class="cm"># 4. Construire la chaîne RAG</span>
+<span class="var">qa_chain</span> = <span class="fn">RetrievalQA</span>.<span class="fn">from_chain_type</span>(
+    llm=<span class="fn">ChatOpenAI</span>(model=<span class="str">"gpt-4o"</span>),
+    retriever=<span class="var">vectorstore</span>.<span class="fn">as_retriever</span>()
+)
+
+<span class="cm"># 5. Interroger en langage naturel</span>
+<span class="var">reponse</span> = <span class="var">qa_chain</span>.<span class="fn">invoke</span>(<span class="str">"Quel est le chiffre d'affaires du Q3 ?"</span>)
+<span class="kw">print</span>(<span class="var">reponse</span>[<span class="str">"result"</span>])</pre>
+      </div>
+
+      <p>
+        En <strong>moins de 20 lignes</strong>, un système complet de Q&A documentaire est opérationnel. Sans LangChain, le même résultat nécessiterait plusieurs centaines de lignes de code et une gestion manuelle complexe des embeddings et de la récupération.
+      </p>
+    </section>
+
+    <!-- VS -->
+    <section id="vs" class="fade-in">
+      <div class="part-label" data-num="VI">Paysage Concurrentiel</div>
+      <h2>LangChain vs Alternatives</h2>
+      <p>L'écosystème LLM-ops a vu émerger plusieurs frameworks concurrents, chacun avec son positionnement :</p>
+
+      <div class="versus-grid">
+        <div class="vs-card highlight">
+          <div class="badge">Recommandé</div>
+          <div class="vs-name">🔗 LangChain</div>
+          <p>Framework généraliste, le plus complet et polyvalent. Idéal pour 90% des cas d'usage. Large communauté et documentation abondante.</p>
+        </div>
+        <div class="vs-card">
+          <div class="vs-name">🦙 LlamaIndex</div>
+          <p>Spécialisé dans l'indexation et la récupération de données. Excellent pour RAG avancé, mais moins adapté aux agents complexes.</p>
+        </div>
+        <div class="vs-card">
+          <div class="vs-name">👥 CrewAI</div>
+          <p>Orienté orchestration d'équipes d'agents avec des rôles définis. Parfait pour les workflows multi-agents collaboratifs.</p>
+        </div>
+        <div class="vs-card">
+          <div class="vs-name">🔄 AutoGen</div>
+          <p>Framework Microsoft pour agents conversationnels multi-tours. Fort en automatisation de code et tâches de recherche.</p>
+        </div>
+        <div class="vs-card">
+          <div class="vs-name">🌊 Haystack</div>
+          <p>Orienté NLP et moteurs de recherche. Solide pour le RAG en production mais courbe d'apprentissage plus élevée.</p>
+        </div>
+      </div>
+
+      <p>
+        LangChain reste le choix le plus judicieux pour <strong>démarrer un projet</strong> ou pour des équipes cherchant un framework couvrant l'intégralité du spectre applicatif, de la conception au déploiement.
+      </p>
+    </section>
+
+    <!-- CONCLUSION -->
+    <div id="conclusion" class="conclusion fade-in">
+      <div class="part-label" data-num="VII" style="margin-top: 0;">Conclusion</div>
+      <h2>LangChain : l'Infrastructure de l'IA Applicative</h2>
+      <p>
+        LangChain représente bien plus qu'un simple outil de développement : c'est une <strong>infrastructure conceptuelle</strong> qui a défini les standards de l'ingénierie LLM. En proposant des abstractions de haut niveau pour les modèles, la mémoire, les chaînes de traitement et les agents, il a démocratisé la création d'applications IA complexes.
+      </p>
+      <p>
+        Son adoption massive — plus de <strong>90 000 étoiles GitHub</strong> — témoigne d'un besoin réel et d'une réponse pertinente. Là où des mois de développement custom étaient nécessaires, LangChain permet de prototyper en heures et de déployer en jours.
+      </p>
+      <p>
+        Dans un contexte où les LLM deviennent un composant central des systèmes informatiques, maîtriser LangChain n'est plus un avantage compétitif — c'est une <strong>compétence fondamentale</strong> 
+      </p>
+    </div>
+
+  </main>
+
+
+  <script>
+    // Intersection Observer for fade-in animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+    // Part labels observer
+    const labelObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.5 });
+
+    document.querySelectorAll('.part-label').forEach(el => labelObserver.observe(el));
+  </script>
+
+</body>
+</html>
